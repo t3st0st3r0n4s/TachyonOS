@@ -4,3 +4,5 @@
 trigger=first-fyi3-cloud-kernel-host-run
 
 trigger=retry-after-sha256-record-format-fix
+
+trigger=ksunext-v3.5.0-20261231

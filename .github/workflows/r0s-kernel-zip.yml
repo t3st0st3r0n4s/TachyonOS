@@ -1,11 +1,12 @@
 name: TachyonOS r0s FYI3 kernel ZIP (HOST ONLY)
 
 on:
-  # This workflow is on an experimental branch, not the default branch.
-  # Edit the marker explicitly to start a run; ordinary commits never trigger.
+  # Ordinary ROM commits do not trigger kernel builds.
   push:
     branches: [r0s-fyi3-kernel-ci]
-    paths: [ci_inputs/r0s_a15_kernel_ci.run]
+    paths:
+      - ci_inputs/r0s_a15_kernel_ci.run
+      - ci_inputs/r0s_a15_ksunext.version
   workflow_dispatch:
 
 permissions:
@@ -89,7 +90,7 @@ jobs:
             command -v "$tool" >/dev/null
           done
 
-      - name: Get TachyonOS-pinned ExtremeKRNL and latest stable KernelSU Next
+      - name: Get TachyonOS-pinned ExtremeKRNL and KernelSU Next release
         shell: bash
         run: |
           set -euo pipefail
@@ -100,7 +101,8 @@ jobs:
           [[ "$(git -C "$SRC" rev-parse HEAD)" == "$KERNEL_PIN" ]]
           git -C "$SRC" submodule sync --recursive
           git -C "$SRC" submodule update --init --recursive
-          KSU_TAG="$(gh api repos/KernelSU-Next/KernelSU-Next/releases/latest --jq .tag_name)"
+          KSU_TAG="$(curl --fail --location --retry 3 --silent --show-error \
+            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/ci_inputs/r0s_a15_ksunext.version")"
           [[ "$KSU_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           git -C "$SRC/KernelSU-Next" fetch origin "refs/tags/$KSU_TAG:refs/tags/$KSU_TAG"
           KSU_PIN="$(git -C "$SRC/KernelSU-Next" rev-parse "refs/tags/$KSU_TAG^{commit}")"
@@ -110,7 +112,7 @@ jobs:
           echo "KSU_PIN=$KSU_PIN" >> "$GITHUB_ENV"
           test -s "$SRC/build/updater-script"
           test -s "$SRC/arch/arm64/configs/ksu.config"
-          echo "Pinned ExtremeKRNL: $KERNEL_PIN; stable KernelSU Next: $KSU_TAG ($KSU_PIN)"
+          echo "Pinned ExtremeKRNL: $KERNEL_PIN; pinned KernelSU Next: $KSU_TAG ($KSU_PIN)"
 
       - name: Stage existing TachyonOS compatibility patch
         shell: bash
